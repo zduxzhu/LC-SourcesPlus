@@ -2,8 +2,12 @@ name: Build unsigned dylib
 
 on:
   push:
-    branches: [main]
-    paths: [project.yml]
+    branches: [main, performance-optimization]
+    paths:
+      - 'project.yml'
+      - '**/*.swift'
+      - 'scripts/**'
+      - '.github/workflows/build-dylib.yml'
   workflow_dispatch:
     inputs:
       publish:
@@ -58,7 +62,7 @@ jobs:
           path: LCSourcesPlus.dylib
 
       - name: Publish GitHub Release
-        if: ${{ (github.event_name == 'push' && !contains(github.event.head_commit.message, '[test]')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[test]')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
