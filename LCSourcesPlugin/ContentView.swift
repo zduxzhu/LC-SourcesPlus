@@ -20,6 +20,8 @@ struct ContentView: View {
     @State private var showingHistory = false
     @State private var ignoreAllCount: Int?
     @State private var clearIgnoresCount: Int?
+    @State private var visibleAppCount = 50
+    private let appPageSize = 50
 
     /// Sentinel selection for the leading "已安装" chip (not a real category).
     private static let installedCategory = "__installed__"
@@ -132,6 +134,12 @@ struct ContentView: View {
         return NavigationStack {
             mainStack(derived)
                 .toolbar(.hidden, for: .navigationBar)
+                .onChange(of: searchText) { _ in visibleAppCount = appPageSize }
+                .onChange(of: selectedSource) { _ in visibleAppCount = appPageSize }
+                .onChange(of: selectedCategory) { _ in visibleAppCount = appPageSize }
+                .onChange(of: onlyUpdates) { _ in visibleAppCount = appPageSize }
+                .onChange(of: state.sortOrder) { _ in visibleAppCount = appPageSize }
+                .onChange(of: state.entries.count) { _ in visibleAppCount = appPageSize }
             .sheet(isPresented: $showingInstalledDiagnostics) {
                 InstalledDiagnosticsView()
             }
@@ -522,7 +530,7 @@ struct ContentView: View {
         } else {
             ScrollView {
                 LazyVStack(spacing: 12) {
-                    ForEach(derived.filtered) { entry in
+                    ForEach(derived.filtered.prefix(visibleAppCount)) { entry in
                         AppCard(entry: entry,
                                 showInstalledVersion: selectedCategory == Self.installedCategory,
                                 downloadPhase: downloads.phase(
@@ -556,6 +564,20 @@ struct ContentView: View {
                                     }
                                 }
                             }
+                    }
+                    if visibleAppCount < derived.filtered.count {
+                        HStack {
+                            ProgressView().controlSize(.small)
+                            Text(L10n.t("继续滚动以加载更多", "Scroll to load more"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .onAppear {
+                            visibleAppCount = min(visibleAppCount + appPageSize,
+                                                  derived.filtered.count)
+                        }
                     }
                     ForEach(selectedCategory == Self.installedCategory ? derived.localInstalled : [], id: \.bundlePath) { app in
                         LocalInstalledCard(app: app) { selectedLocalApp = app }
